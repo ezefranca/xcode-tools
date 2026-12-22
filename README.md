@@ -18,21 +18,11 @@
 
 ---
 
-```console
-$ xcode-tools status
-Xcode:       Xcode 26.6, Build version 17F113 (running)
-Account:     1 signed in, 2 teams
-Organizer:   12 apps listed, 9 with crash logs on disk
-Archives:    4
-Profiles:    31, 6 expired
-Identities:  2 usable signing certificates
+<p align="center">
+  <img src="assets/demo.gif" width="862" alt="xcode-tools listing the Organizer's apps, the crashes and hangs of one app, a crash log, expired profiles and a sync link as JSON">
+</p>
 
-$ xcode-tools crashes "my game"
-ID                      DEVICES  LOGS  NAME
-Aq3xT9LmPz7KdRw2VbNcY1  412      5     MyGame: GameScene.update(_:) + 164
-Bk8WnE4sHj2UoXf6ZtGqM5  187      0     CoreFoundation: __exceptionPreprocess + 164
-Cv1RyD7aLp0SiJe3NmKbT8  95       0     MyGame: specialized Dictionary._Variant.setValue(_:forKey:) + 52
-```
+<p align="center"><sub>Drawn from the command's real output on made-up data: the apps, crashes and profiles in it are not real.</sub></p>
 
 ## What it is, and what it is not
 
@@ -154,6 +144,7 @@ xcode-tools skill         # prints it, from a Homebrew install too
 ```sh
 swift build
 swift test
+make demo      # draws assets/demo.gif again, from the command's output on made-up data
 ```
 
 - `Sources/XcodeToolsCore` reads; `Sources/xcode-tools/main.swift` is the command.
