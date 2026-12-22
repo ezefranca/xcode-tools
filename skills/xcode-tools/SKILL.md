@@ -20,6 +20,7 @@ If `xcode-tools` is not found, install it:
 
 ```sh
 brew tap ezefranca/xcode-tools https://github.com/ezefranca/xcode-tools
+brew trust ezefranca/xcode-tools   # Homebrew asks this once for a tap that is not its own
 brew install xcode-tools
 ```
 

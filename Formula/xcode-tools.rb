@@ -1,5 +1,6 @@
 # Homebrew formula. This repository is its own tap:
 #   brew tap ezefranca/xcode-tools https://github.com/ezefranca/xcode-tools
+#   brew trust ezefranca/xcode-tools   # Homebrew asks this once for a tap that is not its own
 #   brew install xcode-tools
 class XcodeTools < Formula
   desc "Lets agents and scripts read what Xcode shows only in its windows"
