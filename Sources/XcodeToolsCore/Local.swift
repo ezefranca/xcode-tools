@@ -112,11 +112,12 @@ public struct XcodeArchive: Sendable, Equatable {
 
     /// Where Xcode puts archives: the place chosen under Settings → Locations, or the default.
     public static var defaultRoot: URL {
-        if let custom = CFPreferencesCopyAppValue("IDECustomDistributionArchivesLocation" as CFString, XcodeAccount.xcodeBundleId as CFString) as? String,
+        if ProcessInfo.processInfo.environment["XCODE_TOOLS_HOME"] == nil,
+           let custom = CFPreferencesCopyAppValue("IDECustomDistributionArchivesLocation" as CFString, XcodeAccount.xcodeBundleId as CFString) as? String,
            !custom.isEmpty {
             return URL(fileURLWithPath: (custom as NSString).expandingTildeInPath, isDirectory: true)
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Developer/Xcode/Archives", isDirectory: true)
+        return XcodeProducts.xcodeFolder.appendingPathComponent("Archives", isDirectory: true)
     }
 
     /// Every archive under the root, newest first.
@@ -160,7 +161,7 @@ public struct ProvisioningProfile: Sendable, Equatable {
 
     /// Xcode 16 and later, then the older place.
     public static var defaultRoots: [URL] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = XcodeProducts.home
         return [home.appendingPathComponent("Library/Developer/Xcode/UserData/Provisioning Profiles", isDirectory: true),
                 home.appendingPathComponent("Library/MobileDevice/Provisioning Profiles", isDirectory: true)]
     }

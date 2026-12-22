@@ -20,6 +20,7 @@ Organizer (Window → Organizer)
   sync [app…]            Ask Xcode, hidden, to download the crashes of these apps
        --all             every app Xcode lists      --force   also apps asked in the last 6 hours
        --wait <seconds>  time Xcode gets per app (default 8)
+       --dry-run         print the links without opening them
   crashes <app>          Crashes of an app, with how many logs are on disk
   logs <app> [crash id]  Paths of the downloaded crash logs (--print shows the newest one)
   hangs <app>            Hangs Xcode downloaded     launches <app>   Slow launches
@@ -33,8 +34,16 @@ Signing (Settings → Accounts → Manage Certificates, Download Manual Profiles
 
 Devices (Window → Devices and Simulators)
   devices                Devices Xcode knows
+  simulators             Simulators (--booted)
+  device-logs            Crash logs Xcode copied from devices
+
+This Mac (Settings → Components, Locations)
+  xcodes                 Copies of Xcode installed, and the selected one
+  runtimes               Simulator runtimes installed
+  derived-data           Build folders per project (--sizes measures them, which is slow)
 
 <app> is a bundle id or a part of the app's name. --json prints data for scripts.
+--version prints the version. `xcode-tools skill` prints the agent skill.
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -173,15 +182,20 @@ case "link":
     print(link.absoluteString)
 
 case "sync":
-    let all = flag("--all"), force = flag("--force")
+    let all = flag("--all"), force = flag("--force"), dryRun = flag("--dry-run")
     let wait = option("--wait").flatMap(Double.init) ?? 8
-    requireAccount()
+    if !dryRun { requireAccount() }
     var apps = all ? XcodeApp.all() : arguments.map { app(named: $0) }
     guard !apps.isEmpty else { fail("name the apps to download, or pass --all.", code: 2) }
     // Named apps are always asked; with --all only those not asked in the last 6 hours, unless forced.
     if all && !force { apps = XcodeSync().due(apps) }
     apps = apps.filter { $0.crashesLink != nil }
     guard !apps.isEmpty else { print("Every app was asked in the last 6 hours. Pass --force to ask again."); exit(0) }
+    if dryRun {
+        show(apps.map { ["name": $0.name, "bundleId": $0.bundleId, "link": $0.crashesLink?.absoluteString ?? ""] },
+             columns: ["name", "link"], empty: "")
+        exit(0)
+    }
     let before = Set(runningXcodes().map(\.processIdentifier))
     var asked: [XcodeApp] = []
     for (index, app) in apps.enumerated() {
@@ -257,6 +271,52 @@ case "devices":
     show(XcodeDevice.all().map {
         ["name": $0.name, "model": $0.model, "platform": $0.platform, "os": $0.osVersion, "udid": $0.udid, "state": $0.state, "paired": $0.paired]
     }, columns: ["name", "model", "os", "state", "udid"], empty: "Xcode knows no device.")
+
+case "simulators":
+    let booted = flag("--booted")
+    show(XcodeSimulator.all().filter { $0.isAvailable && (!booted || $0.state == "Booted") }.map {
+        ["name": $0.name, "runtime": $0.runtime, "state": $0.state, "udid": $0.udid]
+    }, columns: ["runtime", "state", "name", "udid"], empty: "No simulator matches.")
+
+case "runtimes":
+    show(XcodeRuntime.all().map { ["name": $0.name, "version": $0.version, "build": $0.build, "available": $0.isAvailable] },
+         columns: ["name", "build", "available"], empty: "No simulator runtime is installed.")
+
+case "xcodes":
+    show(XcodeInstall.all().map { ["version": $0.version, "build": $0.build, "selected": $0.isSelected, "path": $0.url.path] },
+         columns: ["version", "build", "selected", "path"], empty: "No copy of Xcode found.")
+
+case "derived-data":
+    let sizes = flag("--sizes")
+    show(DerivedData.all().map { folder in
+        var row: [String: Any] = ["name": folder.url.lastPathComponent, "project": folder.project, "lastUsed": text(folder.lastUsed), "path": folder.url.path]
+        if sizes {
+            let bytes = folder.size
+            row["bytes"] = bytes
+            row["size"] = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        }
+        return row
+    }, columns: sizes ? ["lastUsed", "size", "project"] : ["lastUsed", "name", "project"], empty: "No build folder in \(DerivedData.defaultRoot.path).")
+
+case "device-logs":
+    show(DeviceLog.all().map { ["device": $0.device, "modified": text($0.modified), "path": $0.url.path] },
+         columns: ["modified", "device", "path"], empty: "Xcode has copied no log from a device.")
+
+case "skill":
+    // The skill file sits beside the binary in a checkout, or in Homebrew's share folder.
+    // Not the first argument: run from the PATH, that is only the command's name.
+    let binary = (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])).resolvingSymlinksInPath().deletingLastPathComponent()
+    let places = [binary.appendingPathComponent("../share/xcode-tools/skills/xcode-tools/SKILL.md"),
+                  binary.appendingPathComponent("../../skills/xcode-tools/SKILL.md"),
+                  binary.appendingPathComponent("../../../skills/xcode-tools/SKILL.md")]
+    guard let found = places.first(where: { FileManager.default.fileExists(atPath: $0.path) }),
+          let content = try? String(contentsOf: found, encoding: .utf8) else {
+        fail("the skill file isn't installed beside this copy. It is skills/xcode-tools/SKILL.md in the repository.")
+    }
+    print(content, terminator: "")
+
+case "--version", "version":
+    print(XcodeToolsVersion.number)
 
 default:
     fail("unknown command \"\(command)\". Run `xcode-tools help`.", code: 2)

@@ -11,6 +11,7 @@ let package = Package(
     targets: [
         .target(name: "XcodeToolsCore"),
         .executableTarget(name: "xcode-tools", dependencies: ["XcodeToolsCore"]),
-        .testTarget(name: "XcodeToolsCoreTests", dependencies: ["XcodeToolsCore"])
+        .testTarget(name: "XcodeToolsCoreTests", dependencies: ["XcodeToolsCore"]),
+        .testTarget(name: "CommandTests", dependencies: ["xcode-tools"])
     ]
 )

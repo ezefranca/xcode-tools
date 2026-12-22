@@ -66,6 +66,8 @@ final class XcodeAccountTests: XCTestCase {
         XCTAssertEqual(version, XcodeToolsVersion.number)
         let changelog = try String(contentsOf: root.appendingPathComponent("CHANGELOG.md"), encoding: .utf8)
         XCTAssertEqual(changelog.components(separatedBy: "\n").first { $0.hasPrefix("## ") }?.hasPrefix("## \(version) "), true)
+        let formula = try String(contentsOf: root.appendingPathComponent("Formula/xcode-tools.rb"), encoding: .utf8)
+        XCTAssertTrue(formula.contains("tag: \"v\(version)\""), "the formula installs another version")
     }
 }
 
@@ -178,5 +180,35 @@ final class XcodeToolsTests: XCTestCase {
         XCTAssertEqual(devices, [XcodeDevice(name: "Test phone", model: "iPhone 13", platform: "iOS", osVersion: "26.3", udid: "0000-1",
                                              state: "unavailable", paired: true)])
         XCTAssertEqual(XcodeDevice.devices(fromDeviceCtl: Data("{}".utf8)), [])
+    }
+
+    func testSimulatorsAndRuntimesFromSimctl() {
+        let devices = """
+        {"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+            {"name": "iPhone 17", "udid": "U-2", "state": "Booted", "isAvailable": true},
+            {"name": "iPad (A16)", "udid": "U-1", "state": "Shutdown", "isAvailable": true}],
+          "com.apple.CoreSimulator.SimRuntime.watchOS-26-5": [{"name": "Apple Watch", "udid": "U-3", "state": "Shutdown", "isAvailable": false}]}}
+        """
+        let simulators = XcodeSimulator.simulators(fromSimctl: Data(devices.utf8))
+        XCTAssertEqual(simulators.map(\.name), ["iPad (A16)", "iPhone 17", "Apple Watch"])
+        XCTAssertEqual(simulators.map(\.runtime), ["iOS 26.5", "iOS 26.5", "watchOS 26.5"])
+        XCTAssertEqual(simulators.map(\.isAvailable), [true, true, false])
+        XCTAssertEqual(XcodeSimulator.simulators(fromSimctl: Data()), [])
+        let runtimes = #"{"runtimes": [{"name": "tvOS 26.5", "version": "26.5", "buildversion": "23L470", "isAvailable": true}, {"name": "iOS 26.5", "version": "26.5", "buildversion": "23F77", "isAvailable": true}]}"#
+        XCTAssertEqual(XcodeRuntime.runtimes(fromSimctl: Data(runtimes.utf8)).map(\.name), ["iOS 26.5", "tvOS 26.5"])
+    }
+
+    func testInstalledXcodeAndWhichIsSelected() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("xcode-install-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let app = root.appendingPathComponent("Xcode.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": "26.6", "ProductBuildVersion": "17F113"], format: .xml, options: 0)
+            .write(to: app.appendingPathComponent("Contents/version.plist"))
+        let selected = try XCTUnwrap(XcodeInstall.install(at: app, selectedDeveloperDirectory: app.path + "/Contents/Developer"))
+        XCTAssertEqual([selected.version, selected.build], ["26.6", "17F113"])
+        XCTAssertTrue(selected.isSelected)
+        XCTAssertEqual(XcodeInstall.install(at: app, selectedDeveloperDirectory: "/Library/Developer/CommandLineTools")?.isSelected, false)
+        XCTAssertNil(XcodeInstall.install(at: root, selectedDeveloperDirectory: ""))
     }
 }

@@ -37,9 +37,19 @@ public enum XcodeAccount {
 
 /// Where Xcode's Organizer keeps what it downloaded, one folder per app.
 public enum XcodeProducts {
-    public static var root: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Developer/Xcode/Products", isDirectory: true)
+    public static var root: URL { xcodeFolder.appendingPathComponent("Products", isDirectory: true) }
+
+    /// The home folder everything is read from. `XCODE_TOOLS_HOME` replaces it, which is how
+    /// the tests point the command at made-up data.
+    public static var home: URL {
+        if let other = ProcessInfo.processInfo.environment["XCODE_TOOLS_HOME"], !other.isEmpty {
+            return URL(fileURLWithPath: other, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
     }
+
+    /// `~/Library/Developer/Xcode`.
+    public static var xcodeFolder: URL { home.appendingPathComponent("Library/Developer/Xcode", isDirectory: true) }
 
     /// A JSON file as a dictionary; empty when missing or not an object.
     static func json(_ url: URL) -> [String: Any] {
