@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Release build runs
+        run: |
+          swift build -c release
+          "$(swift build -c release --show-bin-path)/xcode-tools" --version
+          "$(swift build -c release --show-bin-path)/xcode-tools" help
+      - name: Formula syntax
+        run: ruby -c Formula/xcode-tools.rb
