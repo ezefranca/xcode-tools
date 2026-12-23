@@ -151,3 +151,13 @@ make demo      # draws assets/demo.gif again, from the command's output on made-
 - `Tests/XcodeToolsCoreTests` checks the reading against made-up files. `Tests/CommandTests` runs the built command against a made-up home folder (`XCODE_TOOLS_HOME`) and checks arguments, exit codes and JSON. Neither needs Xcode to be signed in, so both run in GitHub Actions on every push.
 - `sync` opening links in a real Xcode, and the commands that call `security`, `devicectl` and `simctl`, are only checked by hand.
 - The version lives in `VERSION`, `XcodeToolsVersion.number`, the formula's tag and the top entry of `CHANGELOG.md`; a test fails if they disagree.
+
+## The family
+
+Tools of the same shape, one for each thing Xcode keeps behind its windows: a native binary, `--json` on every command, and a skill for agents.
+
+- [xcode-frameworks](https://github.com/ezefranca/xcode-frameworks) reads and sets how an Xcode project links and embeds its frameworks.
+- [xcode-permissions](https://github.com/ezefranca/xcode-permissions) reads, checks and sets the permissions an Xcode project declares.
+- [xcode-instruments](https://github.com/ezefranca/xcode-instruments) records Instruments traces and reads them as numbers.
+- [xcode-tests](https://github.com/ezefranca/xcode-tests) says which tests run, turns code coverage on and off, and reads what a run measured.
+- [xcode-assets](https://github.com/ezefranca/xcode-assets) finds the assets of an Xcode project that nothing uses, and eight other asset problems.
